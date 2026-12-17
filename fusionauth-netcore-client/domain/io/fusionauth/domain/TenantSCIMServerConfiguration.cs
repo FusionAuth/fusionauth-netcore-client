@@ -28,6 +28,8 @@ namespace io.fusionauth.domain
 
     public Guid? clientEntityTypeId;
 
+    public RateLimitedRequestConfiguration groupsRateLimit;
+
     public IDictionary<string, object> schemas;
 
     public Guid? serverEntityTypeId;
