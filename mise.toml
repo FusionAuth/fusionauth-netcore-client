@@ -1,4 +1,6 @@
 [tools]
+# just for Savant
+java = "temurin-21"
 dotnet = "8"
 
 [tasks.install]
