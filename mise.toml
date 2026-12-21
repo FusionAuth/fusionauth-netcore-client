@@ -1,8 +1,35 @@
 [tools]
-# just for Savant
-java = "temurin-21"
 dotnet = "8"
 
 [tasks.install]
 description="Installs dependencies"
 run = "dotnet restore fusionauth-netcore-client/fusionauth-netcore-client.csproj"
+
+[tasks.clean]
+description = "Cleans build output"
+dir = "{{config_root}}/fusionauth-netcore-client"
+run = "dotnet clean"
+
+[tasks.build]
+description = "Compiles the source code"
+dir = "{{config_root}}/fusionauth-netcore-client"
+run = "dotnet build"
+
+[tasks.test]
+description = "Runs the tests against a running FusionAuth instance"
+depends = ["build"]
+dir = "{{config_root}}/fusionauth-netcore-client"
+run = "dotnet test"
+
+[tasks.publish]
+description = "Builds the NuGet package and pushes it to NuGet using NUGET_API_KEY"
+dir = "{{config_root}}/fusionauth-netcore-client"
+# The csproj sets GeneratePackageOnBuild, so the build creates the package. `dotnet pack` would not build first and fails on a clean tree
+run = [
+  { task = "clean" },
+  { task = "build" },
+  '''
+  version=$(sed -n 's:.*<PackageVersion>\(.*\)</PackageVersion>.*:\1:p' fusionauth-netcore-client.csproj)
+  dotnet nuget push "./bin/Release/FusionAuth.Client.${version}.nupkg" -k "${NUGET_API_KEY:?NUGET_API_KEY must be set}" -s https://api.nuget.org/v3/index.json
+  ''',
+]

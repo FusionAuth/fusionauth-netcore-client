@@ -15,7 +15,6 @@ on:
         options:
           - build # build only
           - publish # build & publish to nuget
-          - release # build & release to svn
         default: build
 
 permissions:
@@ -37,38 +36,20 @@ jobs:
         with:
           version: 2026.11.7
 
-      - name: install savant
-        run: |
-          curl -O https://repository.savantbuild.org/org/savantbuild/savant-core/2.0.0/savant-2.0.0.tar.gz
-          tar xzvf savant-2.0.0.tar.gz
-          savant-2.0.0/bin/sb --version
-          SAVANT_PATH=$(realpath -s "./savant-2.0.0/bin")
-          echo "${SAVANT_PATH}" >> $GITHUB_PATH
-          mkdir -p ~/.savant/plugins
-          cat << EOF > ~/.savant/plugins/org.savantbuild.plugin.java.properties
-          21=${JAVA_HOME}
-          EOF
-
       - name: compile
-        run: sb compile
+        run: mise run build
 
       ### Everything below this line will only run on a workflow_dispatch
 
       - name: nuget oidc login
-        if: inputs.command == 'release' || inputs.command == 'publish'
+        if: inputs.command == 'publish'
         uses: NuGet/login@v1
         id: login
         with:
           user: fusionauth-platform
 
-      - name: update savant properties file
-        if: inputs.command == 'release' || inputs.command == 'publish'
-        run: echo "nugetAPIKey=${{steps.login.outputs.NUGET_API_KEY}}" >> ~/.savant/config.properties
-
-      - name: release to svn
-        if: inputs.command == 'release'
-        run: sb release
-
       - name: publish to nuget
         if: inputs.command == 'publish'
-        run: sb publish
+        run: mise run publish
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
